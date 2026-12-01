@@ -6,16 +6,19 @@ from PIL import Image
 from torch.utils.data import Dataset
 
 class Horse2ZebraDataset(Dataset):
-    def __init__(self, root, split="train", crop_size=256):
-        self.root = root
+    def __init__(self, root, split="train", load_size=286, crop_size=256):
         horse_dir = split + 'A'
         zebra_dir = split + 'B'
         self.horse_paths = sorted(glob.glob(os.path.join(root, horse_dir, "*.jpg")))
+        if not self.horse_paths:
+            raise FileNotFoundError(f"No .jpg files found in {os.path.join(root, horse_dir)}")
         self.zebra_paths = sorted(glob.glob(os.path.join(root, zebra_dir, "*.jpg")))
+        if not self.zebra_paths:
+            raise FileNotFoundError(f"No .jpg files found in {os.path.join(root, zebra_dir)}")
         self.train = (split == "train")
         
         self.augment = transforms.Compose([
-            transforms.Resize((crop_size, crop_size), antialias=True),
+            transforms.Resize((load_size, load_size), antialias=True),
             transforms.RandomCrop(crop_size),
             transforms.RandomHorizontalFlip(),
         ])
@@ -30,8 +33,11 @@ class Horse2ZebraDataset(Dataset):
         horse_img = Image.open(self.horse_paths[idx]).convert("RGB")
 
         # get a zebra image (random)
-        random_idx = torch.randint(0, len(self.zebra_paths), (1,)).item()
-        zebra_img = Image.open(self.zebra_paths[random_idx]).convert("RGB")
+        if self.train:
+            zebra_idx = torch.randint(0, len(self.zebra_paths), (1,)).item()
+        else:
+            zebra_idx = idx % len(self.zebra_paths)
+        zebra_img = Image.open(self.zebra_paths[zebra_idx]).convert("RGB")
 
         # convert to tensor
         horse_img = self.to_tensor(horse_img)
