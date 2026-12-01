@@ -1,0 +1,8 @@
+num_epochs_constant: 100
+num_epochs_decay: 100
+learning_rate: 0.0002
+lambda_cycle: 10
+b1: 0.5
+b2: 0.999
+batch_size: 1
+buffer_size: 50
