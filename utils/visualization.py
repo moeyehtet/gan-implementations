@@ -60,3 +60,22 @@ def save_pix2pix_images(model, data_loader, device, epoch, output_dir="outputs")
         path = os.path.join(output_dir, f"epoch_{epoch+1:03d}.png")
         vutils.save_image(grid, path)
     model.train()
+
+def save_cyclegan_images(G_AB, G_BA, fixed_A, fixed_B, epoch, output_dir="outputs"):
+    os.makedirs(output_dir, exist_ok=True)
+
+    G_AB.eval()
+    G_BA.eval()
+    with torch.no_grad():
+        fake_B = G_AB(fixed_A)
+        rec_A = G_BA(fake_B)
+        fake_A = G_BA(fixed_B)
+        rec_B = G_AB(fake_A)
+
+        rows_A = torch.stack([fixed_A, fake_B, rec_A], dim=1).flatten(0, 1)   # (3n, C, H, W)
+        rows_B = torch.stack([fixed_B, fake_A, rec_B], dim=1).flatten(0, 1)
+        grid = vutils.make_grid(torch.cat([rows_A, rows_B]), nrow=3, normalize=True, value_range=(-1, 1))
+        path = os.path.join(output_dir, f"epoch_{epoch+1:03d}.png")
+        vutils.save_image(grid, path)
+    G_AB.train()
+    G_BA.train()
